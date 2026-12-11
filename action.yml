@@ -1,0 +1,119 @@
+name: fairgate
+description: Fail the build when a model is worse for some group, with confidence intervals and small-group protection.
+author: Hashir Muzaffar
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  file:
+    description: Per-example results (.csv, .tsv, .parquet, .json or .jsonl).
+    required: true
+  metric:
+    description: accuracy, error_rate, selection_rate, tpr, fnr, fpr, tnr, precision, mean, wer, cer or ratio.
+    required: true
+  groups:
+    description: Group columns, comma separated.
+    required: true
+  label:
+    description: Column with the true outcome.
+    default: ""
+  pred:
+    description: Column with the prediction.
+    default: ""
+  score:
+    description: Column with a numeric score (metric mean).
+    default: ""
+  errors:
+    description: Column with per-example error counts (wer, cer, ratio).
+    default: ""
+  total:
+    description: Column with per-example reference lengths (wer, cer, ratio).
+    default: ""
+  pos-label:
+    description: The positive outcome for rate metrics, e.g. approved.
+    default: ""
+  direction:
+    description: Override the metric direction, one of higher-is-better, lower-is-better or two-sided.
+    default: ""
+  max-gap:
+    description: Tolerated gap.
+    default: "0"
+  confidence:
+    description: Confidence level.
+    default: "0.95"
+  min-group-size:
+    description: Smallest slice that is judged.
+    default: "30"
+  intersections:
+    description: Largest number of group columns combined into one slice.
+    default: "2"
+  fail:
+    description: Fail the step when a slice fails ("true" or "false").
+    default: "true"
+  python-version:
+    description: Python used to run fairgate.
+    default: "3.12"
+
+outputs:
+  passed:
+    description: '"true" when no slice failed.'
+    value: ${{ steps.audit.outputs.passed }}
+  report:
+    description: Path of the Markdown report.
+    value: ${{ steps.audit.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+    - name: Install fairgate
+      shell: bash
+      run: python -m pip install --quiet "$GITHUB_ACTION_PATH"
+    - name: Audit
+      id: audit
+      shell: bash
+      env:
+        FG_FILE: ${{ inputs.file }}
+        FG_METRIC: ${{ inputs.metric }}
+        FG_GROUPS: ${{ inputs.groups }}
+        FG_LABEL: ${{ inputs.label }}
+        FG_PRED: ${{ inputs.pred }}
+        FG_SCORE: ${{ inputs.score }}
+        FG_ERRORS: ${{ inputs.errors }}
+        FG_TOTAL: ${{ inputs.total }}
+        FG_POS_LABEL: ${{ inputs.pos-label }}
+        FG_DIRECTION: ${{ inputs.direction }}
+        FG_MAX_GAP: ${{ inputs.max-gap }}
+        FG_CONFIDENCE: ${{ inputs.confidence }}
+        FG_MIN_GROUP_SIZE: ${{ inputs.min-group-size }}
+        FG_INTERSECTIONS: ${{ inputs.intersections }}
+        FG_FAIL: ${{ inputs.fail }}
+      run: |
+        report="$RUNNER_TEMP/fairgate-report.md"
+        args=(audit "$FG_FILE" --metric "$FG_METRIC" --groups "$FG_GROUPS"
+              --max-gap "$FG_MAX_GAP" --confidence "$FG_CONFIDENCE"
+              --min-group-size "$FG_MIN_GROUP_SIZE" --intersections "$FG_INTERSECTIONS"
+              --report "$report" --no-fail --format json)
+        for pair in label:FG_LABEL pred:FG_PRED score:FG_SCORE errors:FG_ERRORS total:FG_TOTAL pos-label:FG_POS_LABEL; do
+          var="${pair#*:}"
+          value="${!var}"
+          if [ -n "$value" ]; then args+=("--${pair%%:*}" "$value"); fi
+        done
+        case "$FG_DIRECTION" in
+          "") ;;
+          higher-is-better|lower-is-better|two-sided) args+=("--$FG_DIRECTION") ;;
+          *) echo "::error::direction must be higher-is-better, lower-is-better or two-sided"; exit 2 ;;
+        esac
+        fairgate "${args[@]}" > "$RUNNER_TEMP/fairgate.json"
+        cat "$report" >> "$GITHUB_STEP_SUMMARY"
+        passed=$(python -c 'import json,sys; print(str(json.load(open(sys.argv[1]))["passed"]).lower())' "$RUNNER_TEMP/fairgate.json")
+        echo "passed=$passed" >> "$GITHUB_OUTPUT"
+        echo "report=$report" >> "$GITHUB_OUTPUT"
+        cat "$report"
+        if [ "$passed" != "true" ] && [ "$FG_FAIL" = "true" ]; then
+          echo "::error::fairgate: a group is worse than the rest beyond the tolerance. See the job summary."
+          exit 1
+        fi

@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.10", "3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -e ".[dev]"
+      - run: ruff check .
+      - run: ruff format --check .
+      - run: pytest -q
+
+  action:
+    # Run the GitHub Action on the sample data: it should find the planted gap.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: fairgate
+        uses: ./
+        with:
+          file: examples/data/asr_results.csv
+          metric: wer
+          groups: accent,gender
+          errors: errors
+          total: words
+          max-gap: "0.01"
+          fail: "false"
+      - name: Check the verdict
+        env:
+          PASSED: ${{ steps.fairgate.outputs.passed }}
+        run: |
+          test "$PASSED" = "false"
+          grep -q "accent=Indian" "${{ steps.fairgate.outputs.report }}"
