@@ -24,7 +24,7 @@ dependencies = ["numpy>=1.23", "pandas>=1.5"]
 
 [project.optional-dependencies]
 test = ["pytest>=7"]
-dev = ["pytest>=7", "ruff>=0.6"]
+dev = ["pytest>=7", "ruff==0.17.7"]
 
 [project.scripts]
 fairgate = "fairgate.cli:main"
@@ -39,6 +39,7 @@ packages = ["src/fairgate"]
 [tool.ruff]
 line-length = 100
 target-version = "py310"
+extend-exclude = ["*.md"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I", "UP", "B"]
