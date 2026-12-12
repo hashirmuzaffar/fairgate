@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "fairgate"
-version = "0.1.0"
+version = "0.1.1"
 description = "Fairness checks that run like tests: group gaps with confidence intervals, for any model, in CI."
 readme = "README.md"
 license = "MIT"
@@ -17,6 +17,12 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: Science/Research",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Operating System :: OS Independent",
+    "Framework :: Pytest",
     "Topic :: Scientific/Engineering :: Artificial Intelligence",
     "Topic :: Software Development :: Testing",
 ]
@@ -31,7 +37,9 @@ fairgate = "fairgate.cli:main"
 
 [project.urls]
 Homepage = "https://github.com/hashirmuzaffar/fairgate"
+Repository = "https://github.com/hashirmuzaffar/fairgate"
 Issues = "https://github.com/hashirmuzaffar/fairgate/issues"
+Changelog = "https://github.com/hashirmuzaffar/fairgate/releases"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fairgate"]

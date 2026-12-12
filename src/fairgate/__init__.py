@@ -12,4 +12,4 @@ from ._result import AuditResult
 from .testing import assert_fair
 
 __all__ = ["METRICS", "AuditResult", "Metric", "assert_fair", "audit"]
-__version__ = "0.1.0"
+__version__ = "0.1.1"

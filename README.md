@@ -1,5 +1,12 @@
 # fairgate
 
+[![PyPI](https://img.shields.io/pypi/v/fairgate)](https://pypi.org/project/fairgate/)
+[![Python](https://img.shields.io/pypi/pyversions/fairgate)](https://pypi.org/project/fairgate/)
+[![CI](https://github.com/hashirmuzaffar/fairgate/actions/workflows/ci.yml/badge.svg)](https://github.com/hashirmuzaffar/fairgate/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+fairgate is an open-source Python library, command-line tool and GitHub Action for fairness testing of machine learning models in CI. `pip install fairgate`
+
 **Fairness checks that run like tests.** fairgate tells you whether your model is worse for some group of people, by how much, and whether the gap is real or just noise. It works with any model, and it fails your build when a real gap appears.
 
 ```text
@@ -32,7 +39,7 @@ Most fairness tools hand you a number like "demographic parity difference = 0.04
 ## Install
 
 ```bash
-pip install git+https://github.com/hashirmuzaffar/fairgate
+pip install fairgate
 ```
 
 Requires Python 3.10+, numpy and pandas.
@@ -99,7 +106,7 @@ The exit code is `0` when every slice passes, `1` when a slice fails and `2` whe
 ## GitHub Action
 
 ```yaml
-- uses: hashirmuzaffar/fairgate@main
+- uses: hashirmuzaffar/fairgate@v0.1.1
   with:
     file: eval/results.csv
     metric: wer
@@ -160,6 +167,10 @@ For rate metrics, `n` counts the examples in the rate's denominator. For `tpr`, 
 - Adapters for common evaluation outputs (Hugging Face `evaluate`, lm-evaluation-harness sample logs)
 
 Issues and ideas are welcome.
+
+## Author
+
+Built by [Hashir Muzaffar](https://hashir-site.vercel.app) ([GitHub](https://github.com/hashirmuzaffar)).
 
 ## License
 
